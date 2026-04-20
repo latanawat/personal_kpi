@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KPI Tracker — BA/DA Retail Ops</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<style>
+:root {
+  --bg: #0f172a;
+  --bg-2: #1e293b;
+  --card: #ffffff;
+  --surface: #f8fafc;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --primary: #4f46e5;
+  --primary-600: #4338ca;
+  --primary-50: #eef2ff;
+  --accent: #f43f5e;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --info: #0ea5e9;
+  --shadow-sm: 0 1px 2px rgba(15,23,42,.06);
+  --shadow: 0 4px 20px -4px rgba(15,23,42,.08), 0 1px 3px rgba(15,23,42,.04);
+  --shadow-lg: 0 10px 40px -10px rgba(15,23,42,.15);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-lg: 16px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: 'Inter', 'Sarabun', system-ui, -apple-system, sans-serif;
+  background: linear-gradient(135deg, #eef2ff 0%, #fdf2f8 100%);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+}
+
+/* ── Layout ─────────────────────────────────── */
+.app { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+.sidebar {
+  background: var(--bg);
+  color: #e2e8f0;
+  padding: 24px 16px;
+  position: sticky; top: 0;
+  height: 100vh;
+  display: flex; flex-direction: column;
+  box-shadow: var(--shadow-lg);
+}
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 8px 20px; margin-bottom: 16px;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+.brand-mark {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  border-radius: 10px;
+  display: grid; place-items: center;
+  font-weight: 800; color: #fff;
+  box-shadow: 0 4px 12px rgba(79,70,229,.4);
+}
+.brand-text strong { display: block; font-size: 14px; font-weight: 700; color: #fff; }
+.brand-text small { font-size: 11px; color: #94a3b8; }
+.nav { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.nav button {
+  background: transparent; border: none; color: #cbd5e1;
+  padding: 10px 12px; text-align: left; cursor: pointer;
+  border-radius: var(--radius-sm); font-size: 13px; font-weight: 500;
+  font-family: inherit;
+  display: flex; align-items: center; gap: 10px;
+  transition: all .15s ease;
+}
+.nav button:hover { background: rgba(255,255,255,.06); color: #fff; }
+.nav button.active {
+  background: linear-gradient(135deg, var(--primary), var(--primary-600));
+  color: #fff; box-shadow: 0 4px 12px rgba(79,70,229,.3);
+}
+.nav .ico { width: 18px; height: 18px; }
+.sidebar-footer { font-size: 11px; color: #64748b; padding: 12px 8px 0; border-top: 1px solid rgba(255,255,255,.08); }
+.sidebar-footer b { color: #94a3b8; }
+
+.main { padding: 32px 40px; min-width: 0; }
+.page-header {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  margin-bottom: 24px; gap: 16px; flex-wrap: wrap;
+}
+.page-title h1 { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+.page-title p { color: var(--text-muted); font-size: 13px; }
+.toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* ── Buttons ────────────────────────────────── */
+.btn {
+  background: var(--card); border: 1px solid var(--border);
+  padding: 8px 14px; border-radius: var(--radius-sm); cursor: pointer;
+  font-size: 13px; font-weight: 500; color: var(--text);
+  font-family: inherit;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: all .15s ease;
+}
+.btn:hover { background: var(--surface); border-color: #cbd5e1; }
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), var(--primary-600));
+  color: #fff; border-color: transparent;
+  box-shadow: 0 2px 8px rgba(79,70,229,.25);
+}
+.btn-primary:hover { background: var(--primary-600); color: #fff; }
+.btn-danger { color: var(--danger); border-color: #fecaca; }
+.btn-danger:hover { background: #fef2f2; }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+.btn-icon { padding: 6px; width: 30px; height: 30px; justify-content: center; }
+
+/* ── Cards ──────────────────────────────────── */
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 20px;
+  box-shadow: var(--shadow);
+}
+.card-title {
+  font-size: 14px; font-weight: 600; color: var(--text);
+  margin-bottom: 16px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.card-title small { font-weight: 400; color: var(--text-muted); font-size: 12px; }
+
+/* ── KPI Cards ──────────────────────────────── */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px; margin-bottom: 24px;
+}
+.kpi-card {
+  background: var(--card); border-radius: var(--radius-lg);
+  padding: 20px; position: relative; overflow: hidden;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+}
+.kpi-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: linear-gradient(90deg, var(--c-start), var(--c-end));
+}
+.kpi-card.k1 { --c-start: #6366f1; --c-end: #8b5cf6; }
+.kpi-card.k2 { --c-start: #10b981; --c-end: #34d399; }
+.kpi-card.k3 { --c-start: #f59e0b; --c-end: #fbbf24; }
+.kpi-label { font-size: 12px; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+.kpi-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; line-height: 1.3; }
+.kpi-value { font-size: 40px; font-weight: 800; line-height: 1; letter-spacing: -1px; }
+.kpi-value .unit { font-size: 20px; font-weight: 600; color: var(--text-muted); }
+.kpi-sub { display: flex; gap: 16px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.kpi-sub div { flex: 1; }
+.kpi-sub .lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 500; margin-bottom: 2px; }
+.kpi-sub .val { font-size: 16px; font-weight: 700; }
+.kpi-formula { font-size: 11px; color: var(--text-muted); margin-top: 8px; font-family: 'SF Mono', Menlo, monospace; }
+
+/* ── Charts ─────────────────────────────────── */
+.chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 24px; }
+.chart-wrap { position: relative; height: 240px; }
+.chart-wrap.sm { height: 200px; }
+
+/* ── Forms ──────────────────────────────────── */
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 16px; }
+.form-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field.full { grid-column: 1 / -1; }
+.field label { font-size: 12px; font-weight: 600; color: var(--text); }
+.field label .req { color: var(--danger); }
+.field input, .field select, .field textarea {
+  padding: 9px 12px; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); font-size: 13px;
+  background: var(--card); color: var(--text);
+  font-family: inherit; transition: all .15s ease;
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  outline: none; border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(79,70,229,.12);
+}
+.field textarea { resize: vertical; min-height: 70px; font-family: inherit; }
+.field .hint { font-size: 11px; color: var(--text-muted); }
+
+/* ── Tables ─────────────────────────────────── */
+.table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--card); }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+th { background: var(--surface); font-weight: 600; font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .3px; position: sticky; top: 0; }
+tbody tr:hover { background: var(--surface); }
+tbody tr:last-child td { border-bottom: none; }
+td.actions { text-align: right; white-space: nowrap; }
+td.actions .btn { margin-left: 4px; }
+
+/* ── Pills / Badges ─────────────────────────── */
+.pill { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+.pill-plan { background: #e0e7ff; color: #3730a3; }
+.pill-progress { background: #fef3c7; color: #92400e; }
+.pill-delivered { background: #d1fae5; color: #065f46; }
+.pill-cancelled { background: #f1f5f9; color: #64748b; }
+.pill-open { background: #fee2e2; color: #991b1b; }
+.pill-resolved { background: #d1fae5; color: #065f46; }
+.pill-ontime { background: #dbeafe; color: #1e40af; }
+.pill-late { background: #fce7f3; color: #9f1239; }
+.pill-high { background: #fee2e2; color: #991b1b; }
+.pill-med { background: #fef3c7; color: #92400e; }
+.pill-low { background: #f1f5f9; color: #475569; }
+.pill-committed { background: #ecfdf5; color: #065f46; }
+.pill-adhoc { background: #fef3c7; color: #92400e; }
+.pill-size { background: #f5f3ff; color: #6d28d9; }
+
+/* ── Modal ──────────────────────────────────── */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(15,23,42,.6); backdrop-filter: blur(4px);
+  display: none; align-items: center; justify-content: center; z-index: 1000;
+  animation: fadeIn .15s ease;
+}
+.modal-backdrop.show { display: flex; }
+.modal {
+  background: var(--card); border-radius: var(--radius-lg);
+  width: min(720px, 92vw); max-height: 90vh; overflow: auto;
+  box-shadow: var(--shadow-lg);
+  animation: slideUp .2s ease;
+}
+.modal-head { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.modal-head h2 { font-size: 18px; font-weight: 700; }
+.modal-body { padding: 24px; }
+.modal-foot { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+.close-x { background: transparent; border: none; font-size: 22px; cursor: pointer; color: var(--text-muted); padding: 4px 8px; border-radius: 6px; }
+.close-x:hover { background: var(--surface); color: var(--text); }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+/* ── Toast ──────────────────────────────────── */
+.toast-stack { position: fixed; bottom: 24px; right: 24px; display: flex; flex-direction: column; gap: 8px; z-index: 2000; }
+.toast {
+  background: var(--bg); color: #fff; padding: 12px 18px;
+  border-radius: var(--radius); box-shadow: var(--shadow-lg);
+  font-size: 13px; font-weight: 500;
+  animation: toastIn .2s ease;
+  max-width: 320px;
+}
+.toast.ok { background: var(--success); }
+.toast.err { background: var(--danger); }
+.toast.info { background: var(--info); }
+@keyframes toastIn { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* ── View toggling ──────────────────────────── */
+.view { display: none; }
+.view.active { display: block; }
+
+/* ── Misc ──────────────────────────────────── */
+.empty { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+.empty .big { font-size: 32px; margin-bottom: 8px; }
+.muted { color: var(--text-muted); }
+.row-gap { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.sync-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+.sync-dot.on { background: var(--success); }
+.sync-dot.off { background: #94a3b8; }
+.sync-dot.err { background: var(--danger); }
+.status-bar { font-size: 12px; color: var(--text-muted); }
+.tag-list { display: flex; gap: 4px; flex-wrap: wrap; }
+.tag { background: var(--primary-50); color: var(--primary-600); padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 500; }
+.doc-link { color: var(--primary-600); text-decoration: none; font-size: 12px; }
+.doc-link:hover { text-decoration: underline; }
+
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar { position: static; height: auto; }
+  .main { padding: 20px; }
+  .chart-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ── SIDEBAR ─────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">K</div>
+      <div class="brand-text">
+        <strong>KPI Tracker</strong>
+        <small>BA/DA · Retail Ops</small>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <button data-view="dashboard" class="active">📊 Dashboard</button>
+      <button data-view="projects">📦 Projects</button>
+      <button data-view="issues">🎫 Issues / Tickets</button>
+      <button data-view="portfolio">💼 Portfolio</button>
+      <button data-view="settings">⚙️ Settings</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="status-bar"><span class="sync-dot off" id="syncDot"></span><span id="syncStatus">ยังไม่ได้ตั้งค่า</span></div>
+      <div style="margin-top:6px;"><b>Fashion · Beauty · Lifestyle</b></div>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ────────────────────────────────── -->
+  <main class="main">
+
+    <!-- ══ DASHBOARD ══════════════════════════ -->
+    <section class="view active" id="view-dashboard">
+      <div class="page-header">
+        <div class="page-title">
+          <h1>Dashboard</h1>
+          <p>ภาพรวม KPI สำหรับปีที่เลือก</p>
+        </div>
+        <div class="toolbar">
+          <label class="row-gap" style="gap:6px;"><span class="muted" style="font-size:12px;">ปี</span>
+            <select id="yearFilter" style="padding:7px 10px;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:13px;">
+            </select>
+          </label>
+          <button class="btn" onclick="syncFromCloud()">⟳ Refresh</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card k1">
+          <div class="kpi-label">KPI 1 <span style="float:right;font-weight:600;color:var(--primary-600);">Weighted</span></div>
+          <div class="kpi-title">Project Delivery Completion Rate<br><span class="muted" style="font-size:11px;font-weight:400;">อัตราความสำเร็จฯ · Committed only</span></div>
+          <div class="kpi-value"><span id="kpi1Val">0</span><span class="unit">%</span></div>
+          <div class="kpi-formula">= Σ(Delivered pts) / Σ(Planned pts)</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Count-based: <b id="kpi1Cnt">0</b>% (<span id="kpi1CntN">0</span>/<span id="kpi1CntD">0</span> projects)</div>
+          <div class="kpi-sub">
+            <div><div class="lbl">Delivered (pts)</div><div class="val" id="kpi1Num">0</div></div>
+            <div><div class="lbl">Planned (pts)</div><div class="val" id="kpi1Den">0</div></div>
+          </div>
+        </div>
+        <div class="kpi-card k2">
+          <div class="kpi-label">KPI 2 <span style="float:right;font-weight:600;color:#065f46;">Weighted</span></div>
+          <div class="kpi-title">Project Delivery On-Time Rate<br><span class="muted" style="font-size:11px;font-weight:400;">อัตราส่งมอบตามกำหนด · Committed only</span></div>
+          <div class="kpi-value"><span id="kpi2Val">0</span><span class="unit">%</span></div>
+          <div class="kpi-formula">= Σ(On-Time pts) / Σ(Planned pts)</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Count-based: <b id="kpi2Cnt">0</b>% (<span id="kpi2CntN">0</span>/<span id="kpi2CntD">0</span> projects)</div>
+          <div class="kpi-sub">
+            <div><div class="lbl">On-Time (pts)</div><div class="val" id="kpi2Num">0</div></div>
+            <div><div class="lbl">Planned (pts)</div><div class="val" id="kpi2Den">0</div></div>
+          </div>
+        </div>
+        <div class="kpi-card k3">
+          <div class="kpi-label">KPI 3</div>
+          <div class="kpi-title">Data Issue Resolution Rate<br><span class="muted" style="font-size:11px;font-weight:400;">อัตราการแก้ไขปัญหาข้อมูลตาม SLA</span></div>
+          <div class="kpi-value"><span id="kpi3Val">0</span><span class="unit">%</span></div>
+          <div class="kpi-formula">= Resolved / Total Issues</div>
+          <div class="kpi-sub">
+            <div><div class="lbl">Resolved</div><div class="val" id="kpi3Num">0</div></div>
+            <div><div class="lbl">Total</div><div class="val" id="kpi3Den">0</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="card">
+          <div class="card-title">Projects Status <small>ตามสถานะ (ปีที่เลือก)</small></div>
+          <div class="chart-wrap"><canvas id="chartProjects"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">On-Time vs Late <small>ของที่ส่งมอบแล้ว</small></div>
+          <div class="chart-wrap"><canvas id="chartOntime"></canvas></div>
+        </div>
+      </div>
+
+      <div class="chart-grid" style="grid-template-columns:1fr 1fr;">
+        <div class="card">
+          <div class="card-title">Issues Status <small>ทั้งหมด</small></div>
+          <div class="chart-wrap sm"><canvas id="chartIssues"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Delivery Trend <small>รายเดือน (ปีที่เลือก)</small></div>
+          <div class="chart-wrap sm"><canvas id="chartTrend"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ PROJECTS ═══════════════════════════ -->
+    <section class="view" id="view-projects">
+      <div class="page-header">
+        <div class="page-title"><h1>Projects</h1><p>บันทึกโครงการที่วางแผน/ส่งมอบในแต่ละปี (KPI 1 & 2)</p></div>
+        <div class="toolbar">
+          <button class="btn btn-primary" onclick="openProjectModal()">+ เพิ่มโครงการ</button>
+        </div>
+      </div>
+      <div class="card" style="padding:0;">
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Project</th><th>Year</th><th>Planned</th><th>Delivered</th>
+              <th>Status</th><th>On-Time</th><th>Teams</th><th>Docs</th><th></th>
+            </tr></thead>
+            <tbody id="projectsTbody"><tr><td colspan="9" class="empty"><div class="big">📦</div>ยังไม่มีโครงการ — คลิก "เพิ่มโครงการ"</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ ISSUES ═════════════════════════════ -->
+    <section class="view" id="view-issues">
+      <div class="page-header">
+        <div class="page-title"><h1>Issues / Tickets</h1><p>บันทึก ticket ปัญหาข้อมูล (KPI 3)</p></div>
+        <div class="toolbar">
+          <button class="btn btn-primary" onclick="openIssueModal()">+ เพิ่ม Ticket</button>
+        </div>
+      </div>
+      <div class="card" style="padding:0;">
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Ticket #</th><th>Title</th><th>Reported</th><th>Resolved</th>
+              <th>SLA (d)</th><th>Status</th><th>Severity</th><th></th>
+            </tr></thead>
+            <tbody id="issuesTbody"><tr><td colspan="8" class="empty"><div class="big">🎫</div>ยังไม่มี ticket</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ PORTFOLIO ══════════════════════════ -->
+    <section class="view" id="view-portfolio">
+      <div class="page-header">
+        <div class="page-title"><h1>Portfolio</h1><p>ผลงานเก่า — ทำเพื่ออะไร มีประโยชน์อย่างไร ทีมที่เกี่ยวข้อง</p></div>
+        <div class="toolbar">
+          <button class="btn btn-primary" onclick="openPortfolioModal()">+ เพิ่มผลงาน</button>
+        </div>
+      </div>
+      <div id="portfolioList"></div>
+    </section>
+
+    <!-- ══ SETTINGS ═══════════════════════════ -->
+    <section class="view" id="view-settings">
+      <div class="page-header">
+        <div class="page-title"><h1>Settings</h1><p>เชื่อมต่อ Google Sheets backend</p></div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title">Google Apps Script URL</div>
+        <div class="field">
+          <label>Web App URL <span class="hint">(จาก Deploy → Web app ของ Apps Script)</span></label>
+          <input type="url" id="gasUrl" placeholder="https://script.google.com/macros/s/AKfy.../exec" />
+        </div>
+        <div class="row-gap" style="margin-top:12px;">
+          <button class="btn btn-primary" onclick="saveGasUrl()">💾 Save URL</button>
+          <button class="btn" onclick="pingGas()">🔌 Test Connection</button>
+          <button class="btn" onclick="syncFromCloud()">⬇ Pull from Cloud</button>
+          <button class="btn" onclick="pushAllToCloud()">⬆ Push all to Cloud</button>
+        </div>
+        <div class="status-bar" style="margin-top:12px;" id="settingsStatus">—</div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title">Backup / Restore</div>
+        <div class="row-gap">
+          <button class="btn" onclick="exportJson()">⬇ Export JSON</button>
+          <label class="btn" style="cursor:pointer;">⬆ Import JSON
+            <input type="file" accept=".json" style="display:none;" onchange="importJson(event)">
+          </label>
+          <button class="btn btn-danger" onclick="clearAllLocal()">🗑 Clear Local Data</button>
+        </div>
+        <div class="status-bar" style="margin-top:10px;">Local records: <b id="localCount">0</b></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">วิธีตั้งค่า Google Sheets Backend</div>
+        <ol style="margin-left:20px; font-size:13px; line-height:1.8; color:var(--text-muted);">
+          <li>สร้าง Google Sheet ใหม่</li>
+          <li>ไปที่ <b>Extensions → Apps Script</b></li>
+          <li>วาง <b>Code.gs</b> (ดูในไฟล์ <code>Code.gs</code> ที่ให้มา) แล้วกด Save</li>
+          <li>กด <b>Deploy → New deployment</b> — type = <b>Web app</b>, Execute as = <b>Me</b>, Who has access = <b>Anyone</b></li>
+          <li>Copy Web app URL แล้ววางในช่องด้านบน กด Save</li>
+          <li>กด Test Connection เพื่อตรวจสอบ</li>
+        </ol>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ── MODAL ───────────────────────────────── -->
+<div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target.id==='modalBackdrop')closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">—</h2>
+      <button class="close-x" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn btn-primary" id="modalSave">💾 บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<script>
+// ════════════════════════════════════════════════
+// CONFIG & STATE
+// ════════════════════════════════════════════════
+const LS = {
+  PROJECTS: 'kpi_projects',
+  ISSUES:   'kpi_issues',
+  PORTFOLIO:'kpi_portfolio',
+  GAS_URL:  'kpi_gas_url',
+  LAST_SYNC:'kpi_last_sync',
+};
+const STATE = {
+  projects: [],
+  issues: [],
+  portfolio: [],
+  gasUrl: '',
+  currentYear: new Date().getFullYear(),
+};
+let charts = { projects: null, ontime: null, issues: null, trend: null };
+
+// ════════════════════════════════════════════════
+// STORAGE
+// ════════════════════════════════════════════════
+function loadLocal() {
+  STATE.projects  = JSON.parse(localStorage.getItem(LS.PROJECTS)  || '[]');
+  STATE.issues    = JSON.parse(localStorage.getItem(LS.ISSUES)    || '[]');
+  STATE.portfolio = JSON.parse(localStorage.getItem(LS.PORTFOLIO) || '[]');
+  STATE.gasUrl    = localStorage.getItem(LS.GAS_URL) || '';
+}
+function saveLocal(kind) {
+  if (kind === 'projects')  localStorage.setItem(LS.PROJECTS,  JSON.stringify(STATE.projects));
+  if (kind === 'issues')    localStorage.setItem(LS.ISSUES,    JSON.stringify(STATE.issues));
+  if (kind === 'portfolio') localStorage.setItem(LS.PORTFOLIO, JSON.stringify(STATE.portfolio));
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+// ════════════════════════════════════════════════
+// TOAST / UI HELPERS
+// ════════════════════════════════════════════════
+function toast(msg, type='info') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  document.getElementById('toastStack').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+function setSyncStatus(text, state) {
+  document.getElementById('syncStatus').textContent = text;
+  const dot = document.getElementById('syncDot');
+  dot.className = 'sync-dot ' + state;
+}
+
+// ════════════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════════════
+document.getElementById('nav').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-view]');
+  if (!btn) return;
+  document.querySelectorAll('#nav button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + btn.dataset.view).classList.add('active');
+  if (btn.dataset.view === 'dashboard') renderDashboard();
+  if (btn.dataset.view === 'projects')  renderProjects();
+  if (btn.dataset.view === 'issues')    renderIssues();
+  if (btn.dataset.view === 'portfolio') renderPortfolio();
+  if (btn.dataset.view === 'settings')  renderSettings();
+});
+
+// ════════════════════════════════════════════════
+// YEAR FILTER
+// ════════════════════════════════════════════════
+function buildYearFilter() {
+  const years = new Set([2026, new Date().getFullYear()]);
+  STATE.projects.forEach(p => { if (p.year) years.add(+p.year); });
+  const sorted = [...years].sort((a,b) => b - a);
+  const sel = document.getElementById('yearFilter');
+  sel.innerHTML = sorted.map(y => `<option value="${y}">${y}</option>`).join('');
+  if (!sorted.includes(STATE.currentYear)) STATE.currentYear = sorted[0];
+  sel.value = STATE.currentYear;
+  sel.onchange = () => { STATE.currentYear = +sel.value; renderDashboard(); };
+}
+
+// ════════════════════════════════════════════════
+// KPI CALC — Weighted (by T-shirt size) + Count-based
+// Committed only (Ad-hoc excluded from both numerator & denominator)
+// ════════════════════════════════════════════════
+const SIZE_POINTS = { S: 1, M: 3, L: 5, XL: 8 };
+function projPts(p) { return SIZE_POINTS[p.size] != null ? SIZE_POINTS[p.size] : 3; }
+function isCommitted(p) { return (p.category || 'Committed') === 'Committed'; }
+
+function calcKpis(year) {
+  const projYear = STATE.projects.filter(p =>
+    +p.year === +year && p.status !== 'Cancelled' && isCommitted(p)
+  );
+  const delivered = projYear.filter(p => p.status === 'Delivered');
+  const ontime    = delivered.filter(p => p.on_time === true);
+  const sumPts = arr => arr.reduce((s, p) => s + projPts(p), 0);
+
+  const plannedCnt   = projYear.length;
+  const deliveredCnt = delivered.length;
+  const ontimeCnt    = ontime.length;
+  const plannedPts   = sumPts(projYear);
+  const deliveredPts = sumPts(delivered);
+  const ontimePts    = sumPts(ontime);
+
+  const issues = STATE.issues;
+  const totalIssues = issues.length;
+  const resolved = issues.filter(i => i.status === 'Resolved').length;
+
+  return {
+    k1: {
+      count:    { num: deliveredCnt, den: plannedCnt, pct: plannedCnt ? deliveredCnt/plannedCnt*100 : 0 },
+      weighted: { num: deliveredPts, den: plannedPts, pct: plannedPts ? deliveredPts/plannedPts*100 : 0 },
+    },
+    k2: {
+      count:    { num: ontimeCnt, den: plannedCnt, pct: plannedCnt ? ontimeCnt/plannedCnt*100 : 0 },
+      weighted: { num: ontimePts, den: plannedPts, pct: plannedPts ? ontimePts/plannedPts*100 : 0 },
+    },
+    k3: { num: resolved, den: totalIssues, pct: totalIssues ? (resolved/totalIssues*100) : 0 },
+  };
+}
+
+// ════════════════════════════════════════════════
+// DASHBOARD
+// ════════════════════════════════════════════════
+function renderDashboard() {
+  buildYearFilter();
+  const k = calcKpis(STATE.currentYear);
+  // KPI 1 — Weighted as main, count-based as sub
+  document.getElementById('kpi1Val').textContent  = k.k1.weighted.pct.toFixed(1);
+  document.getElementById('kpi1Num').textContent  = k.k1.weighted.num;
+  document.getElementById('kpi1Den').textContent  = k.k1.weighted.den;
+  document.getElementById('kpi1Cnt').textContent  = k.k1.count.pct.toFixed(1);
+  document.getElementById('kpi1CntN').textContent = k.k1.count.num;
+  document.getElementById('kpi1CntD').textContent = k.k1.count.den;
+  // KPI 2
+  document.getElementById('kpi2Val').textContent  = k.k2.weighted.pct.toFixed(1);
+  document.getElementById('kpi2Num').textContent  = k.k2.weighted.num;
+  document.getElementById('kpi2Den').textContent  = k.k2.weighted.den;
+  document.getElementById('kpi2Cnt').textContent  = k.k2.count.pct.toFixed(1);
+  document.getElementById('kpi2CntN').textContent = k.k2.count.num;
+  document.getElementById('kpi2CntD').textContent = k.k2.count.den;
+  // KPI 3 — unchanged
+  document.getElementById('kpi3Val').textContent = k.k3.pct.toFixed(1);
+  document.getElementById('kpi3Num').textContent = k.k3.num;
+  document.getElementById('kpi3Den').textContent = k.k3.den;
+  renderCharts(STATE.currentYear);
+}
+
+function renderCharts(year) {
+  const projYear = STATE.projects.filter(p => +p.year === +year);
+  const statusCount = { Plan: 0, 'In Progress': 0, Delivered: 0, Cancelled: 0 };
+  projYear.forEach(p => { statusCount[p.status] = (statusCount[p.status]||0) + 1; });
+
+  const delivered = projYear.filter(p => p.status === 'Delivered');
+  const onTimeN = delivered.filter(p => p.on_time === true).length;
+  const lateN = delivered.length - onTimeN;
+
+  const issueStatus = { Open: 0, 'In Progress': 0, Resolved: 0, Cancelled: 0 };
+  STATE.issues.forEach(i => { issueStatus[i.status] = (issueStatus[i.status]||0) + 1; });
+
+  // Delivery trend by month
+  const monthly = new Array(12).fill(0);
+  projYear.filter(p => p.status === 'Delivered' && p.actual_delivery_date).forEach(p => {
+    const m = new Date(p.actual_delivery_date).getMonth();
+    if (m >= 0 && m <= 11) monthly[m]++;
+  });
+
+  Object.values(charts).forEach(c => c && c.destroy());
+
+  charts.projects = new Chart(document.getElementById('chartProjects'), {
+    type: 'bar',
+    data: {
+      labels: ['Plan', 'In Progress', 'Delivered', 'Cancelled'],
+      datasets: [{
+        data: [statusCount.Plan, statusCount['In Progress'], statusCount.Delivered, statusCount.Cancelled],
+        backgroundColor: ['#6366f1', '#f59e0b', '#10b981', '#94a3b8'],
+        borderRadius: 6,
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  charts.ontime = new Chart(document.getElementById('chartOntime'), {
+    type: 'doughnut',
+    data: {
+      labels: ['On-Time', 'Late'],
+      datasets: [{ data: [onTimeN, lateN], backgroundColor: ['#10b981', '#f43f5e'], borderWidth: 0 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, cutout: '65%' }
+  });
+
+  charts.issues = new Chart(document.getElementById('chartIssues'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Open', 'In Progress', 'Resolved', 'Cancelled'],
+      datasets: [{ data: [issueStatus.Open, issueStatus['In Progress'], issueStatus.Resolved, issueStatus.Cancelled],
+        backgroundColor: ['#ef4444', '#f59e0b', '#10b981', '#94a3b8'], borderWidth: 0 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, cutout: '65%' }
+  });
+
+  charts.trend = new Chart(document.getElementById('chartTrend'), {
+    type: 'line',
+    data: {
+      labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+      datasets: [{ data: monthly, label: 'Delivered', borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,.1)', fill: true, tension: .3, borderWidth: 2 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+}
+
+// ════════════════════════════════════════════════
+// PROJECTS CRUD
+// ════════════════════════════════════════════════
+function renderProjects() {
+  const tb = document.getElementById('projectsTbody');
+  if (!STATE.projects.length) {
+    tb.innerHTML = '<tr><td colspan="9" class="empty"><div class="big">📦</div>ยังไม่มีโครงการ — คลิก "เพิ่มโครงการ"</td></tr>';
+    return;
+  }
+  tb.innerHTML = STATE.projects
+    .sort((a,b) => (b.year - a.year) || (b.planned_date||'').localeCompare(a.planned_date||''))
+    .map(p => `
+    <tr>
+      <td>
+        <b>${escapeHtml(p.name)}</b>
+        <span class="pill pill-${(p.category||'Committed')==='Committed'?'committed':'adhoc'}" style="margin-left:6px;">${p.category||'Committed'}</span>
+        <span class="pill pill-size" style="margin-left:4px;">${p.size||'M'} · ${SIZE_POINTS[p.size||'M']}pt</span>
+        ${p.notes ? `<br><small class="muted">${escapeHtml(p.notes).slice(0,80)}</small>` : ''}
+      </td>
+      <td>${p.year || '—'}</td>
+      <td>${p.planned_date || '—'}</td>
+      <td>${p.actual_delivery_date || '—'}</td>
+      <td><span class="pill pill-${pillClass(p.status)}">${p.status}</span></td>
+      <td>${p.status === 'Delivered' ? (p.on_time ? '<span class="pill pill-ontime">On-Time</span>' : '<span class="pill pill-late">Late</span>') : '—'}</td>
+      <td><small>${escapeHtml(p.related_teams || '—')}</small></td>
+      <td>${p.doc_link ? `<a href="${escapeAttr(p.doc_link)}" target="_blank" class="doc-link">🔗 Link</a>` : '—'}</td>
+      <td class="actions">
+        <button class="btn btn-sm" onclick="openProjectModal('${p.id}')">แก้ไข</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteProject('${p.id}')">ลบ</button>
+      </td>
+    </tr>
+    `).join('');
+}
+
+function pillClass(s) {
+  return ({ 'Plan':'plan', 'In Progress':'progress', 'Delivered':'delivered', 'Cancelled':'cancelled',
+            'Open':'open', 'Resolved':'resolved',
+            'High':'high', 'Medium':'med', 'Low':'low' })[s] || 'plan';
+}
+
+function openProjectModal(id) {
+  const p = id ? STATE.projects.find(x => x.id === id) : null;
+  document.getElementById('modalTitle').textContent = p ? 'แก้ไขโครงการ' : 'เพิ่มโครงการใหม่';
+  document.getElementById('modalBody').innerHTML = `
+    <div class="form-grid">
+      <div class="field full"><label>ชื่อโครงการ <span class="req">*</span></label>
+        <input type="text" id="f_name" value="${p ? escapeAttr(p.name) : ''}" required></div>
+      <div class="field"><label>ปี <span class="req">*</span></label>
+        <input type="number" id="f_year" value="${p ? p.year : 2026}" min="2000" max="2099"></div>
+      <div class="field"><label>สถานะ</label>
+        <select id="f_status">
+          ${['Plan','In Progress','Delivered','Cancelled'].map(s => `<option ${p&&p.status===s?'selected':''}>${s}</option>`).join('')}
+        </select></div>
+      <div class="field"><label>Category <span class="hint">(KPI นับเฉพาะ Committed)</span></label>
+        <select id="f_category">
+          ${['Committed','Ad-hoc'].map(c => `<option value="${c}" ${(p?(p.category||'Committed'):'Committed')===c?'selected':''}>${c}</option>`).join('')}
+        </select></div>
+      <div class="field"><label>Size <span class="hint">(ถ่วงน้ำหนัก effort)</span></label>
+        <select id="f_size">
+          ${[['S',1],['M',3],['L',5],['XL',8]].map(([s,pt]) => `<option value="${s}" ${(p?(p.size||'M'):'M')===s?'selected':''}>${s} (${pt} pt${pt>1?'s':''})</option>`).join('')}
+        </select></div>
+      <div class="field"><label>วันกำหนดส่งมอบ (Planned)</label>
+        <input type="date" id="f_planned_date" value="${p ? p.planned_date||'' : ''}"></div>
+      <div class="field"><label>วันส่งมอบจริง (Actual)</label>
+        <input type="date" id="f_actual" value="${p ? p.actual_delivery_date||'' : ''}"></div>
+      <div class="field"><label>On-Time <span class="hint">(auto จากวันที่ถ้ามี)</span></label>
+        <select id="f_ontime">
+          <option value="auto">Auto (จากวันที่)</option>
+          <option value="true" ${p&&p.on_time===true?'selected':''}>Yes</option>
+          <option value="false" ${p&&p.on_time===false?'selected':''}>No</option>
+        </select></div>
+      <div class="field"><label>ทีมที่เกี่ยวข้อง</label>
+        <input type="text" id="f_teams" placeholder="เช่น Fashion Buying, CRM, IT" value="${p ? escapeAttr(p.related_teams||'') : ''}"></div>
+      <div class="field"><label>เจ้าของโครงการ</label>
+        <input type="text" id="f_owner" value="${p ? escapeAttr(p.owner||'') : ''}"></div>
+      <div class="field full"><label>ลิงก์เอกสาร (Google Drive/SharePoint)</label>
+        <input type="url" id="f_doc" placeholder="https://drive.google.com/..." value="${p ? escapeAttr(p.doc_link||'') : ''}"></div>
+      <div class="field full"><label>โน้ต</label>
+        <textarea id="f_notes">${p ? escapeHtml(p.notes||'') : ''}</textarea></div>
+    </div>`;
+  document.getElementById('modalSave').onclick = () => saveProject(id);
+  openModal();
+}
+
+function saveProject(id) {
+  const name = document.getElementById('f_name').value.trim();
+  if (!name) { toast('กรุณาใส่ชื่อโครงการ', 'err'); return; }
+  const status = document.getElementById('f_status').value;
+  const planned = document.getElementById('f_planned_date').value;
+  const actual = document.getElementById('f_actual').value;
+  const otSel = document.getElementById('f_ontime').value;
+  let on_time = null;
+  if (otSel === 'true') on_time = true;
+  else if (otSel === 'false') on_time = false;
+  else if (planned && actual) on_time = (new Date(actual) <= new Date(planned));
+
+  const rec = {
+    id: id || uid(),
+    name,
+    year: +document.getElementById('f_year').value || new Date().getFullYear(),
+    status,
+    category: document.getElementById('f_category').value,
+    size: document.getElementById('f_size').value,
+    planned_date: planned,
+    actual_delivery_date: actual,
+    on_time,
+    related_teams: document.getElementById('f_teams').value.trim(),
+    owner: document.getElementById('f_owner').value.trim(),
+    doc_link: document.getElementById('f_doc').value.trim(),
+    notes: document.getElementById('f_notes').value.trim(),
+    updated_at: new Date().toISOString(),
+  };
+  if (id) {
+    STATE.projects = STATE.projects.map(p => p.id === id ? { ...p, ...rec } : p);
+  } else {
+    rec.created_at = new Date().toISOString();
+    STATE.projects.push(rec);
+  }
+  saveLocal('projects');
+  pushRecord('Projects', rec);
+  closeModal();
+  renderProjects();
+  toast('บันทึกเรียบร้อย', 'ok');
+}
+
+function deleteProject(id) {
+  if (!confirm('ลบโครงการนี้?')) return;
+  STATE.projects = STATE.projects.filter(p => p.id !== id);
+  saveLocal('projects');
+  deleteRecord('Projects', id);
+  renderProjects();
+  toast('ลบแล้ว', 'ok');
+}
+
+// ════════════════════════════════════════════════
+// ISSUES CRUD
+// ════════════════════════════════════════════════
+function renderIssues() {
+  const tb = document.getElementById('issuesTbody');
+  if (!STATE.issues.length) {
+    tb.innerHTML = '<tr><td colspan="8" class="empty"><div class="big">🎫</div>ยังไม่มี ticket</td></tr>';
+    return;
+  }
+  tb.innerHTML = STATE.issues
+    .sort((a,b) => (b.reported_date||'').localeCompare(a.reported_date||''))
+    .map(i => `
+    <tr>
+      <td><b>${escapeHtml(i.ticket_no||'—')}</b></td>
+      <td>${escapeHtml(i.title||'')}</td>
+      <td>${i.reported_date || '—'}</td>
+      <td>${i.resolved_date || '—'}</td>
+      <td>${i.sla_days ?? '—'}</td>
+      <td><span class="pill pill-${pillClass(i.status)}">${i.status}</span></td>
+      <td>${i.severity ? `<span class="pill pill-${pillClass(i.severity)}">${i.severity}</span>` : '—'}</td>
+      <td class="actions">
+        <button class="btn btn-sm" onclick="openIssueModal('${i.id}')">แก้ไข</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteIssue('${i.id}')">ลบ</button>
+      </td>
+    </tr>
+    `).join('');
+}
+
+function openIssueModal(id) {
+  const x = id ? STATE.issues.find(i => i.id === id) : null;
+  document.getElementById('modalTitle').textContent = x ? 'แก้ไข Ticket' : 'เพิ่ม Ticket ใหม่';
+  document.getElementById('modalBody').innerHTML = `
+    <div class="form-grid">
+      <div class="field"><label>Ticket # <span class="req">*</span></label>
+        <input type="text" id="i_no" value="${x ? escapeAttr(x.ticket_no||'') : ''}" placeholder="TKT-001"></div>
+      <div class="field"><label>สถานะ</label>
+        <select id="i_status">
+          ${['Open','In Progress','Resolved','Cancelled'].map(s => `<option ${x&&x.status===s?'selected':''}>${s}</option>`).join('')}
+        </select></div>
+      <div class="field full"><label>หัวข้อปัญหา <span class="req">*</span></label>
+        <input type="text" id="i_title" value="${x ? escapeAttr(x.title||'') : ''}"></div>
+      <div class="field"><label>วันที่รายงาน</label>
+        <input type="date" id="i_rep" value="${x ? x.reported_date||'' : ''}"></div>
+      <div class="field"><label>วันที่แก้เสร็จ</label>
+        <input type="date" id="i_res" value="${x ? x.resolved_date||'' : ''}"></div>
+      <div class="field"><label>SLA (วัน)</label>
+        <input type="number" id="i_sla" value="${x ? x.sla_days ?? '' : ''}" min="0"></div>
+      <div class="field"><label>Severity</label>
+        <select id="i_sev">
+          ${['Low','Medium','High'].map(s => `<option ${x&&x.severity===s?'selected':''}>${s}</option>`).join('')}
+        </select></div>
+      <div class="field"><label>ผู้รับผิดชอบ</label>
+        <input type="text" id="i_owner" value="${x ? escapeAttr(x.assignee||'') : ''}"></div>
+      <div class="field"><label>แหล่งรายงาน</label>
+        <input type="text" id="i_source" placeholder="เช่น User Report, System Alert" value="${x ? escapeAttr(x.source||'') : ''}"></div>
+      <div class="field full"><label>ลิงก์เอกสาร</label>
+        <input type="url" id="i_doc" value="${x ? escapeAttr(x.doc_link||'') : ''}"></div>
+      <div class="field full"><label>รายละเอียด/วิธีแก้</label>
+        <textarea id="i_notes">${x ? escapeHtml(x.notes||'') : ''}</textarea></div>
+    </div>`;
+  document.getElementById('modalSave').onclick = () => saveIssue(id);
+  openModal();
+}
+
+function saveIssue(id) {
+  const no = document.getElementById('i_no').value.trim();
+  const title = document.getElementById('i_title').value.trim();
+  if (!no || !title) { toast('กรุณาใส่ Ticket # และหัวข้อ', 'err'); return; }
+
+  const rec = {
+    id: id || uid(),
+    ticket_no: no,
+    title,
+    status: document.getElementById('i_status').value,
+    reported_date: document.getElementById('i_rep').value,
+    resolved_date: document.getElementById('i_res').value,
+    sla_days: document.getElementById('i_sla').value ? +document.getElementById('i_sla').value : null,
+    severity: document.getElementById('i_sev').value,
+    assignee: document.getElementById('i_owner').value.trim(),
+    source: document.getElementById('i_source').value.trim(),
+    doc_link: document.getElementById('i_doc').value.trim(),
+    notes: document.getElementById('i_notes').value.trim(),
+    updated_at: new Date().toISOString(),
+  };
+  if (id) {
+    STATE.issues = STATE.issues.map(i => i.id === id ? { ...i, ...rec } : i);
+  } else {
+    rec.created_at = new Date().toISOString();
+    STATE.issues.push(rec);
+  }
+  saveLocal('issues');
+  pushRecord('Issues', rec);
+  closeModal();
+  renderIssues();
+  toast('บันทึกเรียบร้อย', 'ok');
+}
+
+function deleteIssue(id) {
+  if (!confirm('ลบ ticket นี้?')) return;
+  STATE.issues = STATE.issues.filter(i => i.id !== id);
+  saveLocal('issues');
+  deleteRecord('Issues', id);
+  renderIssues();
+  toast('ลบแล้ว', 'ok');
+}
+
+// ════════════════════════════════════════════════
+// PORTFOLIO CRUD
+// ════════════════════════════════════════════════
+function renderPortfolio() {
+  const box = document.getElementById('portfolioList');
+  if (!STATE.portfolio.length) {
+    box.innerHTML = '<div class="card"><div class="empty"><div class="big">💼</div>ยังไม่มีผลงาน — คลิก "เพิ่มผลงาน"</div></div>';
+    return;
+  }
+  box.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px;">' +
+    STATE.portfolio
+      .sort((a,b) => (b.year||0) - (a.year||0))
+      .map(p => `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div>
+            <div style="font-size:16px;font-weight:700;margin-bottom:4px;">${escapeHtml(p.name)}</div>
+            <div class="tag-list" style="margin-bottom:8px;">
+              <span class="tag">${p.year || '—'}</span>
+              ${(p.tags||'').split(',').filter(t=>t.trim()).map(t=>`<span class="tag">${escapeHtml(t.trim())}</span>`).join('')}
+            </div>
+          </div>
+          <div>
+            <button class="btn btn-sm" onclick="openPortfolioModal('${p.id}')">แก้ไข</button>
+            <button class="btn btn-sm btn-danger" onclick="deletePortfolio('${p.id}')">ลบ</button>
+          </div>
+        </div>
+        ${p.purpose ? `<div style="margin-top:10px;"><div class="kpi-label">🎯 วัตถุประสงค์</div><div style="font-size:13px;line-height:1.5;">${escapeHtml(p.purpose)}</div></div>` : ''}
+        ${p.benefits ? `<div style="margin-top:10px;"><div class="kpi-label">✨ ประโยชน์ต่อบริษัท</div><div style="font-size:13px;line-height:1.5;">${escapeHtml(p.benefits)}</div></div>` : ''}
+        ${p.related_teams ? `<div style="margin-top:10px;"><div class="kpi-label">👥 ทีมที่เกี่ยวข้อง</div><div style="font-size:13px;">${escapeHtml(p.related_teams)}</div></div>` : ''}
+        ${p.doc_link ? `<div style="margin-top:10px;"><a href="${escapeAttr(p.doc_link)}" target="_blank" class="doc-link">🔗 เอกสาร/ผลงาน</a></div>` : ''}
+      </div>
+    `).join('') + '</div>';
+}
+
+function openPortfolioModal(id) {
+  const p = id ? STATE.portfolio.find(x => x.id === id) : null;
+  document.getElementById('modalTitle').textContent = p ? 'แก้ไขผลงาน' : 'เพิ่มผลงานใหม่';
+  document.getElementById('modalBody').innerHTML = `
+    <div class="form-grid">
+      <div class="field full"><label>ชื่อผลงาน <span class="req">*</span></label>
+        <input type="text" id="po_name" value="${p ? escapeAttr(p.name) : ''}"></div>
+      <div class="field"><label>ปี</label>
+        <input type="number" id="po_year" value="${p ? p.year : new Date().getFullYear()-1}" min="2000" max="2099"></div>
+      <div class="field"><label>หมวด/แท็ก <span class="hint">(คั่นด้วย ,)</span></label>
+        <input type="text" id="po_tags" placeholder="Fashion, Beauty, Dashboard" value="${p ? escapeAttr(p.tags||'') : ''}"></div>
+      <div class="field full"><label>🎯 ทำเพื่ออะไร (วัตถุประสงค์)</label>
+        <textarea id="po_purpose">${p ? escapeHtml(p.purpose||'') : ''}</textarea></div>
+      <div class="field full"><label>✨ มีประโยชน์ต่อบริษัทอย่างไร</label>
+        <textarea id="po_benefits">${p ? escapeHtml(p.benefits||'') : ''}</textarea></div>
+      <div class="field full"><label>👥 ทีมที่เกี่ยวข้อง</label>
+        <input type="text" id="po_teams" placeholder="เช่น Merchandising, MKT, Ops, Finance" value="${p ? escapeAttr(p.related_teams||'') : ''}"></div>
+      <div class="field full"><label>ลิงก์เอกสาร/ผลงาน</label>
+        <input type="url" id="po_doc" value="${p ? escapeAttr(p.doc_link||'') : ''}"></div>
+      <div class="field full"><label>โน้ต</label>
+        <textarea id="po_notes">${p ? escapeHtml(p.notes||'') : ''}</textarea></div>
+    </div>`;
+  document.getElementById('modalSave').onclick = () => savePortfolio(id);
+  openModal();
+}
+
+function savePortfolio(id) {
+  const name = document.getElementById('po_name').value.trim();
+  if (!name) { toast('กรุณาใส่ชื่อผลงาน', 'err'); return; }
+  const rec = {
+    id: id || uid(),
+    name,
+    year: +document.getElementById('po_year').value || null,
+    tags: document.getElementById('po_tags').value.trim(),
+    purpose: document.getElementById('po_purpose').value.trim(),
+    benefits: document.getElementById('po_benefits').value.trim(),
+    related_teams: document.getElementById('po_teams').value.trim(),
+    doc_link: document.getElementById('po_doc').value.trim(),
+    notes: document.getElementById('po_notes').value.trim(),
+    updated_at: new Date().toISOString(),
+  };
+  if (id) {
+    STATE.portfolio = STATE.portfolio.map(p => p.id === id ? { ...p, ...rec } : p);
+  } else {
+    rec.created_at = new Date().toISOString();
+    STATE.portfolio.push(rec);
+  }
+  saveLocal('portfolio');
+  pushRecord('Portfolio', rec);
+  closeModal();
+  renderPortfolio();
+  toast('บันทึกเรียบร้อย', 'ok');
+}
+
+function deletePortfolio(id) {
+  if (!confirm('ลบผลงานนี้?')) return;
+  STATE.portfolio = STATE.portfolio.filter(p => p.id !== id);
+  saveLocal('portfolio');
+  deleteRecord('Portfolio', id);
+  renderPortfolio();
+  toast('ลบแล้ว', 'ok');
+}
+
+// ════════════════════════════════════════════════
+// MODAL
+// ════════════════════════════════════════════════
+function openModal() { document.getElementById('modalBackdrop').classList.add('show'); }
+function closeModal() { document.getElementById('modalBackdrop').classList.remove('show'); }
+
+// ════════════════════════════════════════════════
+// GOOGLE APPS SCRIPT SYNC
+// ════════════════════════════════════════════════
+function gasBase() { return (STATE.gasUrl || '').trim(); }
+
+async function pingGas() {
+  const url = gasBase();
+  if (!url) { toast('กรุณาใส่ URL ก่อน', 'err'); return; }
+  setSyncStatus('กำลังตรวจสอบ...', 'off');
+  try {
+    const res = await jsonpGet(url, { action: 'ping' });
+    if (res && res.ok) {
+      setSyncStatus('เชื่อมต่อสำเร็จ', 'on');
+      toast('เชื่อมต่อสำเร็จ ✓', 'ok');
+      document.getElementById('settingsStatus').innerHTML = `<span class="sync-dot on"></span>Last ping: ${new Date().toLocaleString('th-TH')}`;
+    } else {
+      setSyncStatus('เชื่อมต่อไม่สำเร็จ', 'err');
+      toast('เชื่อมต่อไม่สำเร็จ', 'err');
+    }
+  } catch (e) {
+    setSyncStatus('เชื่อมต่อไม่สำเร็จ', 'err');
+    toast('Error: ' + e.message, 'err');
+  }
+}
+
+// GET via fetch (Apps Script Web App with "Anyone" access supports CORS)
+async function jsonpGet(url, params) {
+  const qs = Object.entries(params).map(([k,v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+  const full = url + (url.includes('?') ? '&' : '?') + qs;
+  const res = await fetch(full, { method: 'GET', redirect: 'follow' });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const text = await res.text();
+  try { return JSON.parse(text); }
+  catch (e) { throw new Error('Invalid response: ' + text.slice(0, 80)); }
+}
+
+// POST via fetch no-cors (fire-and-forget)
+async function gasPost(body) {
+  const url = gasBase();
+  if (!url) return { ok: false, error: 'No URL' };
+  try {
+    await fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(body),
+    });
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+}
+
+async function pushRecord(sheet, record) {
+  if (!gasBase()) return;
+  await gasPost({ action: 'save', sheet, record });
+  localStorage.setItem(LS.LAST_SYNC, new Date().toISOString());
+  setSyncStatus('ซิงค์ล่าสุด: ' + new Date().toLocaleTimeString('th-TH'), 'on');
+}
+
+async function deleteRecord(sheet, id) {
+  if (!gasBase()) return;
+  await gasPost({ action: 'delete', sheet, id });
+}
+
+async function syncFromCloud() {
+  const url = gasBase();
+  if (!url) { toast('กรุณาใส่ URL ใน Settings ก่อน', 'err'); return; }
+  setSyncStatus('กำลังดึงข้อมูล...', 'off');
+  try {
+    const res = await jsonpGet(url, { action: 'pullAll' });
+    if (res && res.ok) {
+      if (Array.isArray(res.projects))  { STATE.projects  = res.projects;  saveLocal('projects'); }
+      if (Array.isArray(res.issues))    { STATE.issues    = res.issues;    saveLocal('issues'); }
+      if (Array.isArray(res.portfolio)) { STATE.portfolio = res.portfolio; saveLocal('portfolio'); }
+      setSyncStatus('Pull เสร็จ: ' + new Date().toLocaleTimeString('th-TH'), 'on');
+      toast('ดึงข้อมูลเสร็จ ✓', 'ok');
+      renderCurrentView();
+    } else {
+      toast('ดึงไม่สำเร็จ: ' + (res && res.error || 'unknown'), 'err');
+    }
+  } catch (e) {
+    toast('Error: ' + e.message, 'err');
+    setSyncStatus('Pull ล้มเหลว', 'err');
+  }
+}
+
+async function pushAllToCloud() {
+  const url = gasBase();
+  if (!url) { toast('กรุณาใส่ URL ก่อน', 'err'); return; }
+  const total = STATE.projects.length + STATE.issues.length + STATE.portfolio.length;
+  if (!total) { toast('ไม่มีข้อมูลให้ push', 'info'); return; }
+  toast(`กำลัง push ${total} records...`, 'info');
+  for (const r of STATE.projects)  await gasPost({ action: 'save', sheet: 'Projects',  record: r });
+  for (const r of STATE.issues)    await gasPost({ action: 'save', sheet: 'Issues',    record: r });
+  for (const r of STATE.portfolio) await gasPost({ action: 'save', sheet: 'Portfolio', record: r });
+  setSyncStatus('Push เสร็จ: ' + new Date().toLocaleTimeString('th-TH'), 'on');
+  toast('Push เสร็จ ✓', 'ok');
+}
+
+function renderCurrentView() {
+  const active = document.querySelector('#nav button.active');
+  if (!active) return;
+  const v = active.dataset.view;
+  if (v === 'dashboard') renderDashboard();
+  else if (v === 'projects') renderProjects();
+  else if (v === 'issues') renderIssues();
+  else if (v === 'portfolio') renderPortfolio();
+}
+
+// ════════════════════════════════════════════════
+// SETTINGS
+// ════════════════════════════════════════════════
+function renderSettings() {
+  document.getElementById('gasUrl').value = STATE.gasUrl || '';
+  const last = localStorage.getItem(LS.LAST_SYNC);
+  document.getElementById('settingsStatus').innerHTML = STATE.gasUrl
+    ? `<span class="sync-dot on"></span>URL saved · Last sync: ${last ? new Date(last).toLocaleString('th-TH') : 'ยังไม่เคย sync'}`
+    : `<span class="sync-dot off"></span>ยังไม่ได้ตั้งค่า URL`;
+  const cnt = STATE.projects.length + STATE.issues.length + STATE.portfolio.length;
+  document.getElementById('localCount').textContent = cnt;
+}
+
+function saveGasUrl() {
+  const url = document.getElementById('gasUrl').value.trim();
+  STATE.gasUrl = url;
+  localStorage.setItem(LS.GAS_URL, url);
+  toast('บันทึก URL แล้ว', 'ok');
+  renderSettings();
+}
+
+function exportJson() {
+  const dump = {
+    exported_at: new Date().toISOString(),
+    projects: STATE.projects,
+    issues: STATE.issues,
+    portfolio: STATE.portfolio,
+  };
+  const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `kpi-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function importJson(ev) {
+  const f = ev.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!confirm('จะแทนที่ข้อมูลทั้งหมดหรือไม่?')) return;
+      if (Array.isArray(data.projects))  { STATE.projects  = data.projects;  saveLocal('projects'); }
+      if (Array.isArray(data.issues))    { STATE.issues    = data.issues;    saveLocal('issues'); }
+      if (Array.isArray(data.portfolio)) { STATE.portfolio = data.portfolio; saveLocal('portfolio'); }
+      toast('Import เสร็จ ✓', 'ok');
+      renderCurrentView();
+      renderSettings();
+    } catch (e) {
+      toast('ไฟล์ไม่ถูกต้อง: ' + e.message, 'err');
+    }
+  };
+  reader.readAsText(f);
+  ev.target.value = '';
+}
+
+function clearAllLocal() {
+  if (!confirm('ลบข้อมูล local ทั้งหมด? (Google Sheet จะยังอยู่)')) return;
+  STATE.projects = []; STATE.issues = []; STATE.portfolio = [];
+  saveLocal('projects'); saveLocal('issues'); saveLocal('portfolio');
+  renderCurrentView();
+  renderSettings();
+  toast('ลบข้อมูล local แล้ว', 'ok');
+}
+
+// ════════════════════════════════════════════════
+// UTILS
+// ════════════════════════════════════════════════
+function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]); }
+function escapeAttr(s) { return escapeHtml(s); }
+
+// ════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════
+loadLocal();
+renderDashboard();
+if (STATE.gasUrl) setSyncStatus('พร้อมใช้งาน', 'on');
+</script>
+</body>
+</html>
